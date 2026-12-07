@@ -10,9 +10,7 @@ bot.message(content: "!hej") do |event|
   event.respond("Hej #{event.user.name}!")
 end
 
-bot.message(content: "Fråga mig hur jag mår") do |event|
-  event.respond("Hur mår du #{event.user.name}?")
-end
+
 
 bot.message(start_with: "!hund") do |event|
   if event.content.length < 6
