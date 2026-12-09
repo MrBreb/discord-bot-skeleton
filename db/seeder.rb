@@ -1,47 +1,47 @@
+# seeder.rb
 require 'sqlite3'
 
-# Ange sökvägen direkt istället för via config
 DB_PATH = 'bot_database.sqlite3'
 
-db = SQLite3::Database.new(DB_PATH)
+def seed_database(target_user_id = '123456789012345678', target_guild_id = '987654321098765432')
+  db = SQLite3::Database.new(DB_PATH)
 
-puts "Använder databasen: #{DB_PATH}"
+  db.execute('DROP TABLE IF EXISTS todos')
 
-puts "🧹 Tar bort gamla tabeller..."
-db.execute('DROP TABLE IF EXISTS todos')
+  db.execute(<<-SQL)
+    CREATE TABLE todos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL,
+      guild_id TEXT,
+      name TEXT NOT NULL,
+      description TEXT,
+      category INTEGER DEFAULT 0,
+      completed INTEGER DEFAULT 0
+    )
+  SQL
 
-puts "🧱 Skapar tabeller..."
-# Lagt till user_id och guild_id som TEXT (Discord IDs är för stora för vanliga integers)
-db.execute(<<-SQL)
-  CREATE TABLE todos (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id TEXT NOT NULL,
-    guild_id TEXT,
-    name TEXT NOT NULL,
-    description TEXT,
-    category INTEGER DEFAULT 0,
-    completed INTEGER DEFAULT 0
+  db.execute(
+    'INSERT INTO todos (user_id, guild_id, name, description, category, completed) VALUES (?, ?, ?, ?, ?, ?)',
+    [target_user_id.to_s, target_guild_id.to_s, 'Köp mjölk', '3 liter mellanmjölk, eko', 0, 1]
   )
-SQL
 
-puts "🍎 Fyller på med testdata..."
-# Byt ut '123456789012345678' mot ditt eget Discord User ID om du vill testa dina egna todos direkt
-test_user_id = '123456789012345678'
-test_guild_id = '987654321098765432'
+  db.execute(
+    'INSERT INTO todos (user_id, guild_id, name, description, category, completed) VALUES (?, ?, ?, ?, ?, ?)',
+    [target_user_id.to_s, target_guild_id.to_s, 'Köp julgran', 'En rödgran', 0, 0]
+  )
 
-db.execute(
-  'INSERT INTO todos (user_id, guild_id, name, description, category, completed) VALUES (?, ?, ?, ?, ?, ?)',
-  [test_user_id, test_guild_id, 'Köp mjölk', '3 liter mellanmjölk, eko', 0, 1]
-)
+  db.execute(
+    'INSERT INTO todos (user_id, guild_id, name, description, category, completed) VALUES (?, ?, ?, ?, ?, ?)',
+    [target_user_id.to_s, target_guild_id.to_s, 'Pynta gran', 'Glöm inte lamporna i granen och tomten', 1, 0]
+  )
+ensure
+  # Stänger alltid anslutningen så databasen inte låser sig när boten ska läsa från den sen
+  db&.close
+end
 
-db.execute(
-  'INSERT INTO todos (user_id, guild_id, name, description, category, completed) VALUES (?, ?, ?, ?, ?, ?)',
-  [test_user_id, test_guild_id, 'Köp julgran', 'En rödgran', 0, 0]
-)
-
-db.execute(
-  'INSERT INTO todos (user_id, guild_id, name, description, category, completed) VALUES (?, ?, ?, ?, ?, ?)',
-  [test_user_id, test_guild_id, 'Pynta gran', 'Glöm inte lamporna i granen och tomten', 1, 0]
-)
-
-puts "✅ Databasen är seedad!"
+# Gör att du fortfarande kan köra filen manuellt i terminalen med "ruby seeder.rb"
+if __FILE__ == $PROGRAM_NAME
+  puts "🌱 Kör manuell seeding..."
+  seed_database
+  puts "✅ Klar!"
+end

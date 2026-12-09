@@ -1,7 +1,9 @@
 require "discordrb"
 require "net/http"
 require "json"
+require_relative "seeder.rb"
 
+ADMIN_ID = 123456789012345678 
 
 token = File.read("token.txt").strip
 bot = Discordrb::Bot.new(token: token, intents: [:server_messages])
